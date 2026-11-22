@@ -1,5 +1,6 @@
 #!/usr/bin/env python3
-"""Where did the model turns go? Reads local Claude Code transcripts (~/.claude/projects).
+"""Where did the model turns go? Reads local Claude Code transcripts (<config folder>/projects, the
+active account's: CLAUDE_CONFIG_DIR, else ~/.claude).
 
 Reports, for a date window:
   - assistant turns and output tokens per model, main session vs subagents
@@ -21,6 +22,7 @@ import sys
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
+import account  # noqa: E402
 import review_state  # noqa: E402
 
 TOP_TIER = re.compile(r"opus|fable")
@@ -50,8 +52,10 @@ def pct(part, whole):
     return round(100 * part / whole, 1) if whole else 0.0
 
 
-def collect_decisions(path, since, until):
-    """Summarise the decider's log for the window; empty dict when there is no log."""
+def collect_decisions(path, since, until, sessions=None):
+    """Summarise the decider's log for the window; empty dict when there is no log. With
+    `sessions`, a decision tagged with a session outside that set (another account sharing the
+    log through a symlinked folder) is skipped."""
     c = collections.Counter()
     latency, cost = [], 0.0
     try:
@@ -65,6 +69,8 @@ def collect_decisions(path, since, until):
         except ValueError:
             continue
         if not since <= day <= until:
+            continue
+        if sessions is not None and d.get("session") and d["session"] not in sessions:
             continue
         ev = d.get("event")
         if ev == "spawn":
@@ -83,7 +89,7 @@ def collect_decisions(path, since, until):
             c["prompts"] += 1
             if d.get("error"):
                 c["prompt_failed_open"] += 1
-            elif d.get("route"):
+            elif d.get("reason") == "advised":  # "route" is overwritten by the Jev provider name in pre-0.6 logs
                 c["prompt_advised"] += 1
         if d.get("latency_ms") is not None:
             latency.append(d["latency_ms"])
@@ -104,8 +110,11 @@ def collect(projects_dir, since, until):
     main_tool_turns = 0
     subagents = []  # (timestamp, model, file) per subagent transcript, from its first turn
 
+    sessions = set()
     for f in Path(projects_dir).rglob("*.jsonl"):
         is_sub = "subagents" in f.parts
+        if not is_sub:
+            sessions.add(f.stem)
         first_seen = False
         for o in records(f):
             if o.get("type") != "assistant":
@@ -152,8 +161,15 @@ def collect(projects_dir, since, until):
     cheap_turns = sum(v["turns"] for m, v in by_model["subagent"].items() if not TOP_TIER.search(m))
     top_subagents = sum(1 for _, m, _ in subagents if TOP_TIER.search(m))
     mech_total = sum(mech.values())
+    main_turns = sum(v["turns"] for v in by_model["main"].values())
+    fable_main = sum(v["turns"] for m, v in by_model["main"].items() if "fable" in m)
+    acct = account.detect()
     return {
         "window": {"since": since.isoformat(), "until": until.isoformat()},
+        "account": {"plan": acct["plan"], "label": acct["label"], "config_dir": acct["config_dir"],
+                    "fable_billing": account.plans().get(acct["plan"], {}).get("fable", "unknown")},
+        "main_fable_turns": fable_main,
+        "main_fable_pct": pct(fable_main, main_turns),
         "by_model": by_model,
         "subagent_turns_cheap_pct": pct(cheap_turns, sub_turns),
         "subagents_total": len(subagents),
@@ -168,12 +184,14 @@ def collect(projects_dir, since, until):
         "main_mechanical_pct": pct(mech_total, main_tool_turns),
         "main_mechanical_breakdown": dict(mech.most_common()),
         "recent_subagents": [{"ts": ts[:19], "model": m, "file": n} for ts, m, n in sorted(subagents)[-10:]],
-        "jev": collect_decisions(review_state.STATE_DIR / "decisions.jsonl", since, until),
+        "jev": collect_decisions(review_state.STATE_DIR / "decisions.jsonl", since, until, sessions),
     }
 
 
 def render(m, previous=None):
-    lines = [f"Window {m['window']['since']} .. {m['window']['until']}", ""]
+    a = m.get("account") or {}
+    lines = [f"Window {m['window']['since']} .. {m['window']['until']}"
+             f"   account: {a.get('label', '?')} ({a.get('config_dir', '?')})", ""]
     lines.append("Assistant turns / output tokens by model")
     for where in ("main", "subagent"):
         rows = sorted(m["by_model"][where].items(), key=lambda r: -r[1]["turns"])
@@ -190,6 +208,10 @@ def render(m, previous=None):
         f" ({m['subagents_top_tier_pct']}%)   (target < 20%)",
         f"Main-session mechanical tool turns: {m['main_mechanical_turns']} of {m['main_tool_turns']}"
         f" ({m['main_mechanical_pct']}%)   {m['main_mechanical_breakdown']}",
+        f"Main-session turns on Fable: {m.get('main_fable_turns', 0)} ({m.get('main_fable_pct', 0.0)}%)   "
+        + {"credits": "(billed to usage credits on this plan: target near 0 unless asked for)",
+           "quota": "(from the separate Fable weekly limit: keep it to judgement work)",
+           "api": "(API rates, about twice Opus 5.5 per token)"}.get(a.get("fable_billing"), ""),
     ]
     if previous:
         p = previous.get("metrics", {})
@@ -197,7 +219,8 @@ def render(m, previous=None):
         lines.append(f"Change since the previous analysis ({previous.get('ran_on')}):")
         for key, label in (("subagent_turns_cheap_pct", "subagent turns on Sonnet/Haiku"),
                            ("subagents_top_tier_pct", "subagents on Opus/Fable"),
-                           ("main_mechanical_pct", "main mechanical turns")):
+                           ("main_mechanical_pct", "main mechanical turns"),
+                           ("main_fable_pct", "main turns on Fable")):
             if key in p:
                 lines.append(f"  {label:32} {p[key]:5.1f}% -> {m[key]:5.1f}%  ({m[key] - p[key]:+.1f})")
 
@@ -225,7 +248,7 @@ def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--since", help="YYYY-MM-DD or 'today' (default: end of the last recorded analysis, else 14 days ago)")
     ap.add_argument("--until", help="YYYY-MM-DD inclusive (default: today)")
-    ap.add_argument("--projects-dir", default=str(Path.home() / ".claude" / "projects"))
+    ap.add_argument("--projects-dir", default=str(account.config_dir() / "projects"))
     ap.add_argument("--last-subagents", type=int, default=0, help="also list the N most recent subagent models")
     ap.add_argument("--json", action="store_true", help="print metrics as JSON instead of text")
     ap.add_argument("--record", action="store_true",

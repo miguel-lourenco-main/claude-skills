@@ -1,5 +1,6 @@
 #!/usr/bin/env python3
-"""SessionStart hook: emit policy/ROUTING.md as additionalContext.
+"""SessionStart hook: emit policy/ROUTING.md as additionalContext, followed by the notes for the
+account this session runs under (its plan, from account.py and policy/plans.json).
 
 Adds per-workstation notes when they apply: /model-router:setup has not been run here, or the
 bi-weekly usage review is due (see review_state.py for what makes the last analysis invalid), or
@@ -16,7 +17,15 @@ try:
 except OSError:
     sys.exit(0)  # never break session start over a missing file
 
-settings = Path.home() / ".claude" / "settings.json"
+sys.path.insert(0, str(root / "scripts"))
+try:
+    import account
+
+    policy += account.policy_note()
+    settings = account.config_dir() / "settings.json"
+except Exception:  # a broken profile must not break session start; fall back to the default folder
+    settings = Path.home() / ".claude" / "settings.json"
+
 try:
     configured = json.loads(settings.read_text()).get("env", {}).get("CLAUDE_CODE_SUBAGENT_MODEL")
 except (OSError, ValueError):
@@ -28,7 +37,6 @@ if not configured:
     )
 
 try:
-    sys.path.insert(0, str(root / "scripts"))
     import jev
 
     jev.credentials()

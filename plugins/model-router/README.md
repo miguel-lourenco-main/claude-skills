@@ -1,7 +1,9 @@
 # model-router
 
-Quota-aware model routing for Claude Code. The main session stays on its model (Fable, the user's
-default); judgement-heavy delegated work goes to Opus, and mechanical work to Haiku and Sonnet.
+Quota-aware, plan-aware model routing for Claude Code. The main session runs on Opus 5.5, the
+default on every plan; Fable 5.2 is the main session's step up for the hardest judgement, used
+according to how the account's plan pays for it. Judgement-heavy delegated work goes to Opus, and
+mechanical work to Haiku and Sonnet.
 Since 0.4.0 the tier of every Agent spawn is decided by Jev, TypeSafe AI's decision model, in a
 hook, not by the orchestrating model's reading of the policy text.
 
@@ -31,6 +33,7 @@ model, and about a third of main-session tool turns were git, CI polling, sleeps
 | `/model-router:setup` | - | - | Per-machine settings a plugin cannot ship |
 | `/model-router:usage-review` | Sonnet | default | Bi-weekly per-workstation analysis, recorded, with policy suggestions |
 | `scripts/analyze.py` | - | - | Measure turns and tokens per model over a date window |
+| `scripts/account.py` + `policy/plans.json` | - | - | Detect the account's config folder and plan; per-plan routing notes |
 
 ## Install on each workstation
 
@@ -44,6 +47,36 @@ model, and about a third of main-session tool turns were git, CI polling, sleeps
 `env.CLAUDE_CODE_SUBAGENT_MODEL = "sonnet"`, so subagents spawned without a model default to Sonnet;
 and `extraKnownMarketplaces.claude-skills.autoUpdate = true`, so later versions of this plugin arrive
 without a manual update. Start a new session afterwards.
+
+## Plans and accounts (0.6.0)
+
+How Fable is paid for depends on the plan, so the policy cannot be the same everywhere (checked
+2026-11-22 against Anthropic's help center and the Claude Code model docs; sources in
+`policy/plans.json`):
+
+| Plan | Fable | Limits |
+|---|---|---|
+| Pro | Pay-as-you-go usage credits from the first message | 5-hour window and weekly limit |
+| Max (5x Pro) | Up to half the weekly limit, on its own Fable weekly limit | 5-hour window, weekly, Fable weekly |
+| Ultra (Max 20x renamed, 10x Pro) | As Max | Weekly and Fable weekly; no 5-hour window once verified |
+| Team | Premium seats as Max; standard seats on usage credits | Per seat |
+| Enterprise (usage-based), API key | API rates, about twice Opus 5.5 per token | Money, not quota |
+
+`scripts/account.py` reads the plan from the profile Claude Code caches in `.claude.json`
+(organization type, rate-limit tier, plan label, extra-usage flags; no names or ids leave it), and
+the session-start hook appends that plan's notes from `policy/plans.json` to the policy. An
+`ANTHROPIC_API_KEY` in the environment is reported too, because it moves the session to API
+billing. When a session on a credits-billed plan runs on Fable, the prompt hook says so once.
+Non-interactive runs (`claude -p`, Agent SDK) bill Fable credits without the consent prompt, so the
+Pro notes forbid starting them on Fable.
+
+**Several accounts on one machine.** A second account runs with its own `CLAUDE_CONFIG_DIR` (for
+example `alias claude-work='CLAUDE_CONFIG_DIR=~/.claude-work claude'`). Since 0.6.0 every script
+follows it: settings and transcripts are read from that folder, and the decision log, samples,
+session pins and usage-review record live in `<config folder>/model-router/`, so each account is
+reviewed on its own. The Jev key and `jev.json` stay shared in `~/.claude/model-router/`; a
+`jev.json` in the account's folder overrides it. Run `/model-router:setup` once per account.
+`python3 scripts/account.py --note` prints what a session would be told.
 
 ## Jev as the decider (0.4.0)
 
@@ -94,7 +127,8 @@ half off.
 cannot change a subagent's model. Measured on 2.1.283 (2026-09-27) it can, up and down; the raw
 payloads are in `research/2026-09-27-hook-model-rewrite/`. Because that is undocumented,
 `scripts/verify_hook.sh` re-proves it in four throwaway sessions after each upgrade, and
-`scripts/test_jev.py` (34 hermetic tests against a mock of `/v1/systemone`) covers the rules.
+`scripts/test_jev.py` (34 hermetic tests against a mock of `/v1/systemone`) covers the rules, and
+`scripts/test_account.py` (9) covers plan detection and the Fable warning.
 `scripts/mock_jev.py` lets a whole session run against a canned answer, which is how the hook
 wiring was verified end to end: a spawn requested on Opus ran on Haiku.
 
@@ -171,7 +205,10 @@ policy tells the main session to put its own long-running commands in a backgrou
 ## Limits
 
 - Hooks cannot switch the model of a turn, so the main session's model is still chosen by you
-  (`/model`). The prompt hook can only advise; the policy asks Claude to delegate.
+  (`/model`).
+- The plan comes from Claude Code's cached profile, refreshed when Claude Code fetches it. Right
+  after an upgrade or downgrade, the notes can describe the old plan for a session or two. The
+  limits themselves (how much is left this week) are not visible to hooks. The prompt hook can only advise; the policy asks Claude to delegate.
 - Jev's answers are calibrated but not explained, and its accuracy on this task has not been
   measured beyond the vendor's figures. The threshold, the guards and the log exist so the usage
   review can catch a wrong tier before it becomes a habit.

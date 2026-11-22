@@ -1,20 +1,24 @@
 # Model routing policy (model-router plugin)
 
-The plan's usage quota is the scarce resource. Do each piece of work on the cheapest tier that does it
-well; the main session stays on its model and delegates mechanical work downward.
+The plan's usage quota is the scarce resource, or money where a model bills credits or API rates.
+Do each piece of work on the cheapest tier that does it well; the main session stays on its model and delegates mechanical work downward.
 
 Tiers, cheapest first:
-- T0 Haiku: read-only polling and status. Pipeline/job/MR state, failure_reason, "is the shell or agent
+- T0 Haiku (Haiku 5.5): read-only polling and status. Pipeline/job/MR state, failure_reason, "is the shell or agent
   alive", branch/worktree listings, log grep.
-- T1 Sonnet: commit/push/pull, rebase and merge mechanics, status reports, handoff summaries, bounded web
+- T1 Sonnet (Sonnet 5.5): commit/push/pull, rebase and merge mechanics, status reports, handoff summaries, bounded web
   sweeps and probes, asset/logo fetching, persona and text reviews, UI or slide micro-edits with exact
   instructions, test-drift fixes with a clear failure, Linux/hardware troubleshooting, quick how-to
   questions, doc distillation.
-- T2 Opus: the top tier for delegated work - feature implementation, extraction logic, planning,
-  orchestrating campaigns, architecture, content and argument work, synthesis and jury stages.
-- T3 Fable: the main session's model (the user's default). It is for design-craft judgement, juries,
-  and debugging that Opus stalled on. Never pick it for a subagent or a workflow stage yourself; if
-  a stage needs it, say so and let the user run it in the main session.
+- T2 Opus (Opus 5.5): the main session's everyday model on every plan, and the top tier for
+  delegated work - feature implementation, extraction logic, planning, orchestrating campaigns,
+  architecture, content and argument work, synthesis and jury stages. Opus 5.5 defaults to `medium`
+  effort; give judgement stages `effort: 'high'` explicitly.
+- T3 Fable (Fable 5.2): main session only, for design-craft judgement, juries, and debugging that
+  Opus stalled on. How it is paid for depends on the account's plan (see "This account" below): a
+  share of the weekly quota on Max and Ultra, pay-as-you-go credits on Pro. Never pick it for a
+  subagent or a workflow stage yourself; if a stage needs it, say so and let the user run it in the
+  main session.
 
 Who decides: for Agent spawns, Jev (TypeSafe's decision model) does, in a hook, from this same tier
 table. Give every spawn an honest `description` and `prompt` and your best `model`; the hook may
@@ -44,7 +48,7 @@ Delegation rules:
 3. Every fan-out (sweeps, waves, parallel fixes, persona panels) passes `model` explicitly: `sonnet` by
    default, `opus` only for the stage that needs judgement (synthesis, jury, hard design).
 4. In Workflow scripts set `model` on every agent() call: builders, sweepers and verifiers `sonnet`
-   (mechanical stages also `effort: 'low'`); synthesis and judging `opus`. Agent and skill
+   (mechanical stages also `effort: 'low'`); synthesis and judging `opus` with `effort: 'high'`. Agent and skill
    definitions carry `effort` in their frontmatter the same way.
 5. Escalate on failure, don't start high: if a Sonnet worker's output fails verification, re-run that
    one item on the next tier up and say so.

@@ -1,5 +1,6 @@
 #!/usr/bin/env python3
-"""Merge model-router's per-machine settings into ~/.claude/settings.json (idempotent)."""
+"""Merge model-router's per-machine settings into the active account's settings.json
+(CLAUDE_CONFIG_DIR, else ~/.claude; idempotent). Run once per account."""
 import argparse
 import json
 import shutil
@@ -7,13 +8,16 @@ import sys
 import time
 from pathlib import Path
 
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+import account  # noqa: E402
+
 WANTED_ENV = {"CLAUDE_CODE_SUBAGENT_MODEL": "sonnet"}
 MARKETPLACE = "claude-skills"
 
 
 def main():
     ap = argparse.ArgumentParser()
-    ap.add_argument("--settings", default=str(Path.home() / ".claude" / "settings.json"))
+    ap.add_argument("--settings", default=str(account.config_dir() / "settings.json"))
     ap.add_argument("--dry-run", action="store_true")
     args = ap.parse_args()
 

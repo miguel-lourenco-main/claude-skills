@@ -1,7 +1,8 @@
 #!/usr/bin/env python3
 """Per-workstation record of the bi-weekly usage review, and whether a new one is due.
 
-The record lives in ~/.claude/model-router/usage-review.json on each machine; it is never part of
+The record lives in <config folder>/model-router/usage-review.json on each machine, one per Claude
+Code account (CLAUDE_CONFIG_DIR, else ~/.claude); it is never part of
 the plugin, so every workstation keeps its own schedule. A review is due when the record is
 missing, unreadable, written by an older analyzer, belongs to another host (a synced home dir),
 dated in the future, or at least INTERVAL_DAYS old.
@@ -18,9 +19,15 @@ from pathlib import Path
 INTERVAL_DAYS = 14
 ANALYZER_VERSION = 2  # bump when metrics change meaning; older records then count as invalid
 HISTORY_KEEP = 12
-STATE_DIR = Path.home() / ".claude" / "model-router"
-STATE_FILE = STATE_DIR / "usage-review.json"
-REPORTS_DIR = STATE_DIR / "reports"
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+import account  # noqa: E402
+
+STATE_DIR = account.config_dir() / "model-router"
+# Named per account as well as placed per account: a second account's model-router folder is often
+# a symlink to the first one's, and the two records must not overwrite each other.
+_SUFFIX = "" if account.is_default_config() else "." + account.config_dir().name.lstrip(".")
+STATE_FILE = STATE_DIR / f"usage-review{_SUFFIX}.json"
+REPORTS_DIR = STATE_DIR / f"reports{_SUFFIX}"
 
 
 def load():

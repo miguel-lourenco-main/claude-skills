@@ -1,0 +1,76 @@
+{
+  "_comment": "Per-plan routing notes, appended to ROUTING.md at session start by scripts/account.py. Sources: support.claude.com articles 11145838 (Claude Code on Pro/Max/Ultra), 11049741 (Max), 17728952 (Ultra), 15424964 (Fable on your plan), claude.com/pricing, code.claude.com/docs/en/model-config; read 2026-11-22. 'fable' is how Fable is paid for: credits | quota | api | none.",
+  "checked": "2026-11-22",
+  "plans": {
+    "pro": {
+      "label": "Pro",
+      "fable": "credits",
+      "notes": [
+        "Fable is not in this plan. Every Fable turn bills pay-as-you-go usage credits from the first message. Run the main session on Opus 5.5, and suggest Fable only when the user names it; when a task would need it, say so and say it costs credits.",
+        "Never start `claude -p` or an Agent SDK run on Fable from this account: non-interactive runs bill credits without the consent prompt.",
+        "Limits: a 5-hour session window and a weekly limit, both shared with claude.ai. An Opus fan-out can empty the 5-hour window, so fan-outs stay on Sonnet and Haiku (rule 3) and Opus is kept for the one stage that needs judgement."
+      ]
+    },
+    "max": {
+      "label": "Max (5x Pro)",
+      "fable": "quota",
+      "notes": [
+        "Fable is included up to half the weekly limit, tracked on its own weekly Fable limit, and spends that limit faster than Opus. Opus 5.5 is the main session's everyday model; switch to Fable for design-craft judgement, juries and debugging Opus stalled on, then back.",
+        "Limits: a 5-hour session window, a weekly limit across all models and the separate Fable weekly limit, all shared with claude.ai. Past them, usage credits apply only if the user enabled them."
+      ]
+    },
+    "ultra": {
+      "label": "Ultra (formerly Max 20x)",
+      "fable": "quota",
+      "notes": [
+        "Fable is included up to half the weekly limit, tracked on its own weekly Fable limit, and spends that limit faster than Opus. Opus 5.5 is the main session's everyday model; switch to Fable for design-craft judgement, juries and debugging Opus stalled on, then back.",
+        "Limits: 10x Pro per week and no 5-hour window once the account is verified (Settings > Usage shows no Current session bar). The weekly limits are the only budget, so pace long campaigns across the week rather than within a session.",
+        "Monthly API credits on this plan cannot be spent in Claude Code."
+      ]
+    },
+    "team-premium": {
+      "label": "Team (premium seat)",
+      "fable": "quota",
+      "notes": [
+        "Fable is included up to half the weekly limit on a premium seat. Opus 5.5 is the everyday main-session model; Fable for the hardest judgement only.",
+        "Limits: 5x a standard seat, shared with claude.ai."
+      ]
+    },
+    "team-standard": {
+      "label": "Team (standard seat)",
+      "fable": "credits",
+      "notes": [
+        "Fable runs on usage credits on a standard seat, only if the organization enabled them. Run on Opus 5.5 and suggest Fable only when the user names it.",
+        "Never start `claude -p` or an Agent SDK run on Fable: non-interactive runs bill credits without the consent prompt."
+      ]
+    },
+    "enterprise": {
+      "label": "Enterprise",
+      "fable": "api",
+      "notes": [
+        "Enterprise is usually billed per token at API rates, so every tier costs money and Fable costs about twice Opus 5.5 per token. Route as on the API: cheapest tier that does the work well, Fable only when asked. An admin may also have set the organization's default model or kept Fable 5.2 off."
+      ]
+    },
+    "api": {
+      "label": "API key (pay per token)",
+      "fable": "api",
+      "notes": [
+        "This session bills per token at API rates (per million input/output: Haiku 5.5 $0.10/$0.50, Sonnet 5.5 $2/$10, Opus 5.5 $4/$20, Fable 5.2 $8/$40). Cost, not quota, is the scarce resource: cache-friendly prompts and the cheapest tier that holds quality. Fable only when the user asks for it."
+      ]
+    },
+    "free": {
+      "label": "Free",
+      "fable": "none",
+      "notes": [
+        "Claude Code is not included in the Free plan; if this session runs at all it is on another credential."
+      ]
+    },
+    "unknown": {
+      "label": "unknown plan",
+      "fable": "unknown",
+      "notes": [
+        "The plan could not be read from the account profile. Assume Fable costs extra: run the main session on Opus 5.5 and suggest Fable only when the user names it."
+      ]
+    }
+  }
+}

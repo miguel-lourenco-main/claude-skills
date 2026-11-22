@@ -48,13 +48,22 @@ import urllib.request
 from pathlib import Path
 
 ROOT = Path(os.environ.get("CLAUDE_PLUGIN_ROOT", Path(__file__).resolve().parent.parent))
-STATE_DIR = Path.home() / ".claude" / "model-router"
-ENV_FILE = STATE_DIR / "jev.env"
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+import account  # noqa: E402
+
+# The key and jev.json are per machine and live in the default folder; the logs, samples and
+# session pins are per account (CLAUDE_CONFIG_DIR), so a second account's usage review reads only
+# its own decisions. With no CLAUDE_CONFIG_DIR the two folders are the same.
+SHARED_DIR = Path.home() / ".claude" / "model-router"
+STATE_DIR = account.config_dir() / "model-router"
+ENV_FILE = SHARED_DIR / "jev.env"
 # Where else a key may live, searched in this order after the environment and ENV_FILE. Globbed
 # and deliberately wide: a key put down for one plugin serves every decision on the machine, and a
 # key that moved out of a working tree (the right move) must not silently switch the hooks off.
-KEY_FILES = ("~/.claude/*/jev.env", "~/.claude/*.env", "~/.config/jobhunt/jev.env")
-CONFIG_FILE = STATE_DIR / "jev.json"
+KEY_FILES = ("~/.claude/*/jev.env", "~/.claude/*.env", str(STATE_DIR / "jev.env"),
+             "~/.config/jobhunt/jev.env")
+CONFIG_FILE = SHARED_DIR / "jev.json"
+ACCOUNT_CONFIG_FILE = STATE_DIR / "jev.json"  # per-account overrides, when it differs
 DECISIONS = STATE_DIR / "decisions.jsonl"
 SAMPLES = STATE_DIR / "jev-samples.jsonl"
 SAMPLES_KEEP = 10
@@ -121,12 +130,14 @@ def key_source():
 
 
 def config():
-    """Merged settings: DEFAULTS < ~/.claude/model-router/jev.json < environment (JEV_* vars)."""
+    """Merged settings: DEFAULTS < ~/.claude/model-router/jev.json < the account's own jev.json
+    < environment (JEV_* vars)."""
     cfg = dict(DEFAULTS)
-    try:
-        cfg.update(json.loads(CONFIG_FILE.read_text()))
-    except (OSError, ValueError):
-        pass
+    for f in dict.fromkeys((CONFIG_FILE, ACCOUNT_CONFIG_FILE)):
+        try:
+            cfg.update(json.loads(f.read_text()))
+        except (OSError, ValueError):
+            pass
     if os.environ.get("JEV_THRESHOLD"):
         cfg["threshold"] = float(os.environ["JEV_THRESHOLD"])
     if os.environ.get("JEV_TIMEOUT"):

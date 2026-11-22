@@ -9,6 +9,14 @@ The policy is injected at session start by this plugin's hook. Its single source
 `${CLAUDE_PLUGIN_ROOT}/policy/ROUTING.md`; read that file and apply it. The tier criteria Jev
 sees are `${CLAUDE_PLUGIN_ROOT}/policy/tiers.json`; keep the two consistent when either changes.
 
+The policy ends with notes for the account's plan (Pro, Max, Ultra, Team, Enterprise, API key),
+from `${CLAUDE_PLUGIN_ROOT}/policy/plans.json`. To see which plan and config folder this session
+was matched to, and the notes it got:
+
+```sh
+python3 "${CLAUDE_PLUGIN_ROOT}/scripts/account.py" --note
+```
+
 To see what the decider did, and why a spawn ran where it did:
 
 ```sh
@@ -23,7 +31,7 @@ When the user asks how their usage is split across models, run the analyzer:
 python3 "${CLAUDE_PLUGIN_ROOT}/scripts/analyze.py" --since YYYY-MM-DD [--until YYYY-MM-DD]
 ```
 
-It reads `~/.claude/projects/**/*.jsonl` locally and prints turns and output tokens per model (main
+It reads the active account's `projects/**/*.jsonl` (`$CLAUDE_CONFIG_DIR`, else `~/.claude`) locally and prints turns and output tokens per model (main
 session vs subagents), how many subagents ran on a top-tier model, what share of main-session
 tool turns were mechanical, and what the Jev decider did in the window. Compare two windows to
 see whether routing changed anything.

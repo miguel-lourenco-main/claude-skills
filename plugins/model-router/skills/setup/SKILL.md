@@ -3,7 +3,7 @@ name: setup
 description: One-time per-machine setup for the model-router plugin - makes subagents spawned without an explicit model default to Sonnet, turns on auto-update for the claude-skills marketplace, and stores the Jev (OpenRouter) key the decider hooks read. Use after installing model-router on a machine, when the session-start note says setup has not been run, or when it says the Jev decider is inactive.
 ---
 
-# Setup (run once per workstation)
+# Setup (run once per workstation, and once per account on it)
 
 A plugin cannot set environment variables or hold secrets, so these go into this machine's home.
 
@@ -14,7 +14,8 @@ A plugin cannot set environment variables or hold secrets, so these go into this
    ```
 
    It merges `env.CLAUDE_CODE_SUBAGENT_MODEL = "sonnet"` and
-   `extraKnownMarketplaces.claude-skills.autoUpdate = true` into `~/.claude/settings.json`, keeps
+   `extraKnownMarketplaces.claude-skills.autoUpdate = true` into the active account's `settings.json`
+   (`$CLAUDE_CONFIG_DIR`, else `~/.claude`, so a second account such as `claude-work` gets its own run), keeps
    every other key, writes a timestamped backup next to the file, and is safe to run again.
    `--dry-run` prints the result without writing.
 2. The Jev decider needs a key. Ask the user for an OpenRouter key (no waitlist; `typesafe/jev-1.13`

@@ -6,7 +6,8 @@ model: sonnet
 
 # Usage review (every 14 days, on each workstation)
 
-Each workstation keeps its own record in `~/.claude/model-router/usage-review.json`. A review is due
+Each workstation keeps one record per Claude Code account, in `<config folder>/model-router/usage-review.json`
+(`$CLAUDE_CONFIG_DIR`, else `~/.claude`). A session under the `claude-work` alias reviews that account only. A review is due
 when that record is missing, unreadable, from an older analyzer, from another host, dated in the
 future, or 14+ days old.
 
@@ -30,6 +31,13 @@ future, or 14+ days old.
 
 3. Read the output and judge it against the targets: subagents on Opus/Fable under 20%, subagent
    turns on Sonnet/Haiku above 30%, and the main-session mechanical share trending down.
+   - Judge main-session Fable turns by the account line at the top: on a plan that bills Fable to
+     usage credits (Pro), anything above zero the user did not ask for is a finding; on Max or Ultra,
+     a high share is a finding when the Fable weekly limit ran out or the turns were routine work
+     Opus 5.5 does well.
+   - Haiku 5.5 is markedly stronger than Haiku 4.5. If Sonnet workers in the window did read-only
+     or near-mechanical work (status, listings, log reads, simple fetches), name those tasks as
+     candidates for Haiku; propose moving a route only with that evidence.
    - Use the "spawns that ran top-tier" list to name concrete work that should have gone to a
      `model-router:*` agent or carried an explicit `model`.
    - Use the change since the previous analysis to say whether things are improving.

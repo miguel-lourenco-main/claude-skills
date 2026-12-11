@@ -23,7 +23,7 @@ When the user asks how their usage is split across models, run the analyzer:
 python3 "${CLAUDE_PLUGIN_ROOT}/scripts/analyze.py" --since YYYY-MM-DD [--until YYYY-MM-DD]
 ```
 
-It reads `~/.claude/projects/**/*.jsonl` locally and prints turns and output tokens per model (main
+It reads the transcripts locally (`$CLAUDE_CONFIG_DIR/projects/**/*.jsonl` when that is set, else `~/.claude/projects`) and prints turns and output tokens per model (main
 session vs subagents), how many subagents ran on a top-tier model, what share of main-session
 tool turns were mechanical, and what the Jev decider did in the window. Compare two windows to
 see whether routing changed anything.

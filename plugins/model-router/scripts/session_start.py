@@ -16,7 +16,7 @@ try:
 except OSError:
     sys.exit(0)  # never break session start over a missing file
 
-settings = Path.home() / ".claude" / "settings.json"
+settings = Path(os.environ.get("CLAUDE_CONFIG_DIR") or Path.home() / ".claude") / "settings.json"  # the profile this session runs on
 try:
     configured = json.loads(settings.read_text()).get("env", {}).get("CLAUDE_CODE_SUBAGENT_MODEL")
 except (OSError, ValueError):

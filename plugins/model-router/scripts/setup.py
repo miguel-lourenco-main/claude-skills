@@ -1,7 +1,9 @@
 #!/usr/bin/env python3
-"""Merge model-router's per-machine settings into ~/.claude/settings.json (idempotent)."""
+"""Merge model-router's per-machine settings into Claude Code's settings.json (idempotent):
+$CLAUDE_CONFIG_DIR/settings.json when that is set, else ~/.claude/settings.json."""
 import argparse
 import json
+import os
 import shutil
 import sys
 import time
@@ -13,7 +15,7 @@ MARKETPLACE = "claude-skills"
 
 def main():
     ap = argparse.ArgumentParser()
-    ap.add_argument("--settings", default=str(Path.home() / ".claude" / "settings.json"))
+    ap.add_argument("--settings", default=str(Path(os.environ.get("CLAUDE_CONFIG_DIR") or Path.home() / ".claude") / "settings.json"))
     ap.add_argument("--dry-run", action="store_true")
     args = ap.parse_args()
 

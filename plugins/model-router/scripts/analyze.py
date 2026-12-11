@@ -1,5 +1,6 @@
 #!/usr/bin/env python3
-"""Where did the model turns go? Reads local Claude Code transcripts (~/.claude/projects).
+"""Where did the model turns go? Reads local Claude Code transcripts
+(<config dir>/projects: $CLAUDE_CONFIG_DIR when set, else ~/.claude).
 
 Reports, for a date window:
   - assistant turns and output tokens per model, main session vs subagents
@@ -16,6 +17,7 @@ import argparse
 import collections
 import datetime as dt
 import json
+import os
 import re
 import sys
 from pathlib import Path
@@ -83,7 +85,7 @@ def collect_decisions(path, since, until):
             c["prompts"] += 1
             if d.get("error"):
                 c["prompt_failed_open"] += 1
-            elif d.get("route"):
+            elif d.get("reason") == "advised":
                 c["prompt_advised"] += 1
         if d.get("latency_ms") is not None:
             latency.append(d["latency_ms"])
@@ -225,7 +227,9 @@ def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--since", help="YYYY-MM-DD or 'today' (default: end of the last recorded analysis, else 14 days ago)")
     ap.add_argument("--until", help="YYYY-MM-DD inclusive (default: today)")
-    ap.add_argument("--projects-dir", default=str(Path.home() / ".claude" / "projects"))
+    # Claude Code keeps transcripts under CLAUDE_CONFIG_DIR when it is set (a second profile, e.g.
+    # ~/.claude-work): reading ~/.claude/projects there finds no sessions and records zeros
+    ap.add_argument("--projects-dir", default=str(Path(os.environ.get("CLAUDE_CONFIG_DIR") or Path.home() / ".claude") / "projects"))
     ap.add_argument("--last-subagents", type=int, default=0, help="also list the N most recent subagent models")
     ap.add_argument("--json", action="store_true", help="print metrics as JSON instead of text")
     ap.add_argument("--record", action="store_true",

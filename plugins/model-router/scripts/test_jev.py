@@ -145,7 +145,7 @@ class HooksEndToEnd(unittest.TestCase):
         self.assertEqual(out["hookSpecificOutput"]["updatedInput"]["description"], "wait for pipeline")
         self.assertIn("Jev routed", out["hookSpecificOutput"]["additionalContext"])
         d = self.decisions()[-1]
-        self.assertEqual((d["event"], d["applied"], d["requested"], d["route"]), ("spawn", "haiku", "opus", "openrouter"))
+        self.assertEqual((d["event"], d["applied"], d["requested"], d["via"]), ("spawn", "haiku", "opus", "openrouter"))
         path, auth, body = MockJev.seen[-1]
         self.assertEqual(path, "/v1/systemone"); self.assertEqual(body["model"], "typesafe/jev-1.13")
         self.assertEqual(set(body["questions"]), {"tier", "judgement", "risky"})
@@ -202,6 +202,14 @@ class HooksEndToEnd(unittest.TestCase):
                                              "transcript_path": "/nonexistent", "prompt": "commit and push the pending work"})
         ctx = out["hookSpecificOutput"]["additionalContext"]
         self.assertIn("ship work", ctx); self.assertIn("/model-router:ship", ctx)
+        d = self.decisions()[-1]
+        self.assertEqual((d["route"], d["via"], d["reason"]), ("ship", "openrouter", "advised"))
+        MockJev.canned = {"route": {"type": "choice", "choice": "keep", "confidence": 0.97}}
+        self.assertIsNone(self.hook("advise_prompt.py", {"hook_event_name": "UserPromptSubmit", "session_id": "s3",
+                                                         "transcript_path": "/nonexistent", "prompt": "what do you think of the plan?"}))
+        d = self.decisions()[-1]
+        self.assertEqual((d["route"], d["jev_route"], d["reason"]), (None, "keep", "kept in main session"),
+                         "the provider route must not overwrite the decision (it made every prompt count as advised)")
         for p in ("/model-router:ship", "sim", "! ls", "[context-checkpoint] keep"):
             n = len(MockJev.seen)
             self.assertIsNone(self.hook("advise_prompt.py", {"hook_event_name": "UserPromptSubmit", "session_id": "s3",
@@ -219,7 +227,7 @@ class HooksEndToEnd(unittest.TestCase):
         self.assertEqual(rows[0]["request"]["state"]["description"], "sample 3")
         self.assertEqual(set(rows[-1]["request"]["questions"]), {"tier", "judgement", "risky"})
         self.assertEqual(rows[-1]["response"]["answers"]["tier"]["choice"], "sonnet")
-        self.assertEqual(rows[-1]["meta"]["route"], "openrouter")
+        self.assertEqual(rows[-1]["meta"]["via"], "openrouter")
         self.assertEqual(oct(path.stat().st_mode & 0o777), "0o600")
         p = subprocess.run([sys.executable, str(HERE / "jev.py"), "--samples", "2"], capture_output=True,
                            text=True, env=self.env, timeout=20)
@@ -379,3 +387,35 @@ class SharedClient(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main(verbosity=1)
+
+
+class Analyze(unittest.TestCase):
+    """analyze.py: a prompt counts as advised only when the decision advised it, and the transcripts are
+    read from CLAUDE_CONFIG_DIR when it is set."""
+
+    def test_advised_count_reads_the_decision(self):
+        import datetime as dt
+        import analyze
+        with tempfile.TemporaryDirectory() as d:
+            log = Path(d) / "decisions.jsonl"
+            rows = [  # an older log line, where the provider route overwrote the decision
+                    {"event": "prompt", "ts": "2026-12-01T10:00:00", "route": "openrouter", "reason": "kept in main session"},
+                    {"event": "prompt", "ts": "2026-12-01T10:01:00", "route": "ship", "via": "openrouter", "reason": "advised"},
+                    {"event": "prompt", "ts": "2026-12-01T10:02:00", "route": None, "via": "openrouter",
+                     "reason": "kept in main session"}]
+            log.write_text("".join(json.dumps(r) + "\n" for r in rows))
+            out = analyze.collect_decisions(log, dt.date(2026, 12, 1), dt.date(2026, 12, 1))
+            self.assertEqual((out["prompts"], out["prompt_advised"]), (3, 1))
+
+    def test_projects_dir_follows_claude_config_dir(self):
+        with tempfile.TemporaryDirectory() as home, tempfile.TemporaryDirectory() as cfg:
+            f = Path(cfg) / "projects" / "-some-repo" / "s.jsonl"
+            f.parent.mkdir(parents=True)
+            f.write_text(json.dumps({"type": "assistant", "timestamp": "2026-12-01T10:00:00Z",
+                                     "message": {"model": "claude-opus-5-5", "usage": {"output_tokens": 7},
+                                                 "content": []}}) + "\n")
+            env = dict(os.environ, HOME=home, CLAUDE_CONFIG_DIR=cfg)
+            p = subprocess.run([sys.executable, str(HERE / "analyze.py"), "--json", "--since", "2026-12-01",
+                                "--until", "2026-12-01"], capture_output=True, text=True, env=env, timeout=30)
+            self.assertEqual(p.returncode, 0, p.stderr)
+            self.assertIn("claude-opus-5-5", p.stdout, "a transcript under CLAUDE_CONFIG_DIR must be counted")

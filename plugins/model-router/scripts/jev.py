@@ -186,7 +186,9 @@ def ask(state, questions, timeout=None):
     data, latency_ms = post(route, base, model, key, state, questions, timeout or cfg["timeout"])
     answers = data["answers"]
     usage = data.get("usage") or {}
-    meta = {"route": route, "model": data.get("model", model),
+    # "via", not "route": a prompt decision logs its own "route" (the delegate) next to **meta, and
+    # the provider route used to overwrite it (every prompt then counted as advised)
+    meta = {"via": route, "model": data.get("model", model),
             "latency_ms": latency_ms,
             "input_tokens": usage.get("input_tokens"), "cost_usd": usage.get("cost")}
     record_sample({"model": model, "state": state, "questions": questions}, data, meta, keep=cfg["samples_keep"])
@@ -390,7 +392,7 @@ def _check():
                          "prompt": "Poll GitLab pipeline 1234 in project x/y every 60s until it finishes and report the state."})
     answers, meta = ask(state, spawn_questions())
     tier = answers.get("tier") or {}
-    print(f"ok: {meta['route']} {meta['model']} answered tier={tier.get('choice')} "
+    print(f"ok: {meta['via']} {meta['model']} answered tier={tier.get('choice')} "
           f"(confidence {tier.get('confidence')}) in {meta['latency_ms']} ms, "
           f"{meta.get('input_tokens')} input tokens, cost {meta.get('cost_usd')}")
     return 0 if tier.get("choice") == "haiku" else 2
@@ -412,7 +414,8 @@ def _explain(n):
             print(f"{head} {d.get('subagent_type', ''):24} {str(d.get('requested')):8} -> "
                   f"{str(d.get('applied')):8} {d.get('reason', '')}  [{d.get('latency_ms', '-')} ms]")
         elif d.get("event") == "prompt":
-            print(f"{head} route={d.get('route')} conf={d.get('confidence')} {d.get('reason', '')}"
+            print(f"{head} via={d.get('via') or d.get('route')} jev={d.get('jev_route')} conf={d.get('confidence')} "
+                  f"{d.get('reason', '')}"
                   f"  [{d.get('latency_ms', '-')} ms]")
         else:
             print(f"{head} {d.get('reason') or d.get('error', '')}")
@@ -426,7 +429,7 @@ def _samples(n):
         return 0
     for i, s in enumerate(rows[-n:], 1):
         req, resp, meta = s.get("request", {}), s.get("response", {}), s.get("meta", {})
-        print(f"=== sample {i}/{min(n, len(rows))}  {s.get('ts', '')}  {meta.get('route')} {meta.get('model')}  "
+        print(f"=== sample {i}/{min(n, len(rows))}  {s.get('ts', '')}  {meta.get('via') or meta.get('route')} {meta.get('model')}  "
               f"{meta.get('latency_ms')} ms  {meta.get('input_tokens')} in  ${meta.get('cost_usd')}")
         print("--- state sent")
         print(json.dumps(req.get("state"), indent=2, ensure_ascii=False))

@@ -40,7 +40,7 @@ model, and about a third of main-session tool turns were git, CI polling, sleeps
 /model-router:setup
 ```
 
-`setup` writes two keys into that machine's `~/.claude/settings.json` (with a backup):
+`setup` writes two keys into that machine's `settings.json` (`$CLAUDE_CONFIG_DIR/settings.json` when set, else `~/.claude/settings.json`) (with a backup):
 `env.CLAUDE_CODE_SUBAGENT_MODEL = "sonnet"`, so subagents spawned without a model default to Sonnet;
 and `extraKnownMarketplaces.claude-skills.autoUpdate = true`, so later versions of this plugin arrive
 without a manual update. Start a new session afterwards.

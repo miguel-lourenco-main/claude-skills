@@ -73,6 +73,9 @@ ROUTES = {
     "typesafe": {"base": "https://api.typesafe.ai", "model": "jev-latest", "env": "TYPESAFE_API_KEY"},
 }
 MODEL_WORDS = ("haiku", "sonnet", "opus", "fable")
+# Lines that are not tiers of their own. Mythos (limited access) is priced like Fable, so it counts
+# as the top tier: never assigned to a subagent, and a top-tier parent in the usage review.
+LINE_ALIASES = {"mythos": "fable"}
 # "use opus", "on sonnet", "com o opus", "usa o haiku", "em fable", "no opus" — an explicit pin
 # in the user's own words, in English or Portuguese. Deliberately needs a verb or preposition
 # before the name so "am I overusing Opus" does not pin anything.
@@ -271,11 +274,13 @@ def spawn_state(tool_input, parent_model=None, max_chars=None):
 # --- decisions ------------------------------------------------------------------------------
 
 def tier_of(model_name):
-    """'claude-opus-5-5' / 'opus' / 'claude-fable-5-1[1m]' -> 'opus' / 'fable'; None if unknown."""
+    """'claude-opus-5-6' / 'opus' / 'claude-fable-5-2[1m]' / 'global.anthropic.claude-mythos-5-2'
+    -> 'opus' / 'opus' / 'fable' / 'fable'; None if unknown."""
     if not model_name:
         return None
     m = model_name.lower()
-    return next((w for w in MODEL_WORDS if w in m), None)
+    return next((w for w in MODEL_WORDS if w in m), None) or \
+        next((t for line, t in LINE_ALIASES.items() if line in m), None)
 
 
 def decide_spawn(tool_input, answers, threshold, requested_default=None, t=None):

@@ -66,9 +66,19 @@ class DecideSpawn(unittest.TestCase):
         m, why = jev.decide_spawn({}, answers("sonnet", 0.9), 0.8, requested_default=None, t=T)
         self.assertEqual(m, "sonnet"); self.assertIn("no model", why)
 
+    def test_mythos_is_never_assigned(self):
+        m, _ = jev.decide_spawn({"model": "claude-mythos-5-2"}, answers("opus", 0.9), 0.8, t=T)
+        self.assertEqual(m, "opus")
+
     def test_full_model_ids(self):
         self.assertEqual(jev.tier_of("claude-opus-5-5"), "opus")
         self.assertEqual(jev.tier_of("claude-fable-5-1[1m]"), "fable")
+        # the 2026-12 lineup, including Bedrock-style and 1M-context forms
+        self.assertEqual(jev.tier_of("claude-fable-5-2"), "fable")
+        self.assertEqual(jev.tier_of("claude-opus-5-6[1m]"), "opus")
+        self.assertEqual(jev.tier_of("global.anthropic.claude-sonnet-5-6"), "sonnet")
+        self.assertEqual(jev.tier_of("anthropic.claude-haiku-5-5"), "haiku")
+        self.assertEqual(jev.tier_of("claude-mythos-5-2"), "fable")
         self.assertIsNone(jev.tier_of("gpt-6"))
 
 

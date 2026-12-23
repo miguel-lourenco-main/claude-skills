@@ -1,6 +1,6 @@
 ---
 name: ui-ux-references
-description: Real-world UI reference library (an Obsidian vault) + a general-purpose extraction pipeline. Use when designing, redesigning, or reviewing a UI and you want concrete inspiration from real production sites — screenshots, raw + rendered HTML, CSS, JS, downloaded images, and structured design "teardowns" — for a product category (e.g. restaurant, SaaS, portfolio). Complements ui-ux-pro-max (which gives style/color/typography rules); this gives real examples. Trigger phrases: "reference examples", "inspiration", "what do good <X> sites look like", "show me references", "research UIs", "extract a site", "godly/awwwards/onepagelove".
+description: Real-world UI reference library (an Obsidian vault) + a general-purpose extraction pipeline. Use when designing, redesigning, or reviewing a UI and you want concrete inspiration from real production sites — screenshots, raw + rendered HTML, CSS, JS, downloaded images, and structured design "teardowns" — for a product category (e.g. restaurant, SaaS, portfolio). Gives real examples, not rules; the project's own DESIGN.md decides. Trigger phrases: "reference examples", "inspiration", "what do good <X> sites look like", "show me references", "research UIs", "extract a site", "godly/awwwards/onepagelove".
 ---
 
 # UI/UX References
@@ -30,8 +30,8 @@ SK="${CLAUDE_PLUGIN_ROOT:+$CLAUDE_PLUGIN_ROOT/skills/ui-ux-references}"
 
 - Before designing/redesigning a page for a known category (restaurant, cafe, SaaS, portfolio…).
 - When the user asks for "references", "inspiration", or "what good X sites look like".
-- Alongside **ui-ux-pro-max**: run its `--design-system` for the rules, then pull matching
-  references here for real examples to emulate.
+- Alongside the project's `DESIGN.md`: its rules decide, and matching references here show real
+  examples of how others solved the same problem.
 
 ## Use references when designing (the main flow)
 
@@ -133,9 +133,3 @@ vault/References/<category>/<slug>/
 vault/Indexes/<Category>.md           # MOC (Dataview + static table)
 vault/_index.json                     # generated cache for query.py
 ```
-
-## Integration with ui-ux-pro-max
-
-`bootstrap.sh` adds a pointer to the installed ui-ux-pro-max `SKILL.md` so that skill nudges toward
-pulling references here during its design step. Re-run `bash bootstrap.sh` after a ui-ux-pro-max
-plugin update.

@@ -1,7 +1,7 @@
 # ui-ux-references
 
 A reusable, git-synced library of real-world UI references + a general-purpose extraction pipeline.
-Companion to `ui-ux-pro-max`: that one gives *rules* (style/color/type), this one gives *real
+The project's own `DESIGN.md` gives the *rules*; this gives *real
 examples* — screenshots, **raw + rendered HTML, CSS, JS, downloaded images**, and a structured
 design teardown per reference.
 
@@ -46,7 +46,7 @@ static fallback tables also work without it).
 | `node research/extract.cjs <cat> [--url U]` | capture everything → `vault/References/<cat>/<slug>/` + note |
 | `node scripts/build-index.cjs` | regenerate `vault/_index.json` (incl. `screenshots` — every capture — and `html` — the extracted HTML files with sizes — both read by the gallery) + `vault/Indexes/*` tables |
 | `python3 scripts/query.py "<q>"` | search the vault (used while designing) |
-| `bash bootstrap.sh` | deps + Chromium + Git LFS + index + wire ui-ux-pro-max |
+| `bash bootstrap.sh` | deps + Chromium + Git LFS + index |
 
 ## Capture caps
 

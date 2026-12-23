@@ -78,7 +78,7 @@ git lfs install                                  # once per machine
 git clone <REMOTE_URL> ~/.claude/skills          # into the skills dir Claude reads from
 cd ~/.claude/skills && git lfs pull              # fetch the LFS binaries
 # per-skill setup:
-cd ui-ux-references && bash bootstrap.sh          # deps + chromium + build index + wire ui-ux-pro-max
+cd ui-ux-references && bash bootstrap.sh          # deps + chromium + build index
 # open the vault in Obsidian: ~/.claude/skills/ui-ux-references/vault  (install Dataview when prompted)
 ```
 

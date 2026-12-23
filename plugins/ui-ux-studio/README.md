@@ -9,10 +9,10 @@ marketplace.
 - **ui-ux-director** (`skills/ui-ux-director/`) — the orchestrator. Decides when a task needs
   real-world inspiration, queries the reference library, judges whether what comes back is enough,
   and grows the library (discover + extract) when it isn't — then designs. Its **variations mode**
-  builds the same brief as several complete variants (one taste skill or pro-max style direction
+  builds the same brief as several complete variants (one taste skill or one reference
   per variant, built in isolation) plus a compare page, so you choose a direction instead of
-  committing blind. It delegates rules to `ui-ux-pro-max` and examples/extraction to
-  `ui-ux-references`; it never reimplements either.
+  committing blind. It takes the rules from the project (`DESIGN.md`, or the tokens in its
+  code) and delegates examples/extraction to `ui-ux-references`.
 - **ui-ux-references** (`skills/ui-ux-references/`) — the real-production-UI example library +
   extraction pipeline. Its **code** lives here; its **238 MB Git-LFS vault is data and stays
   OUTSIDE the plugin** (at `claude-skills/ui-ux-references/vault/`) so it survives `/plugin update`
@@ -38,14 +38,14 @@ marketplace.
 
 ```
 ui-ux-director  (this plugin — the WHEN/HOW workflow)
-   ├─ delegates RULES    → ui-ux-pro-max     (external OSS plugin, referenced by the marketplace)
+   ├─ reads RULES        → the project       (its DESIGN.md, or the tokens in its code)
    ├─ delegates EXAMPLES → ui-ux-references  (bundled here once moved)
-   ├─ variations mode    → N isolated variants, one taste skill / style direction each + compare page
+   ├─ variations mode    → N isolated variants, one taste skill / reference each + compare page
    ├─ fine-tuning        → style-tweaker     (live token sidebar in the running app)
    └─ verdict            → ui-adversary      (hostile evidence-backed critique of the result)
 ```
 
-`ui-ux-pro-max` stays an externally-referenced plugin so it updates straight from upstream. The
+Since 0.5.0 the studio does not use `ui-ux-pro-max`; that plugin stays in the marketplace on its own. The
 director resolves the references skill at `${CLAUDE_PLUGIN_ROOT}/skills/ui-ux-references` with a
 fallback to `~/.claude/skills/ui-ux-references`, so it works before and after the move.
 
@@ -53,6 +53,4 @@ fallback to `~/.claude/skills/ui-ux-references`, so it works before and after th
 
 - ✅ Code moved into this plugin; vault externalized; scripts/docs updated; `bootstrap.sh` wires the
   external vault + (from a checkout) the personal-skills symlink.
-- ✅ Marketplace wiring: `ui-ux-studio` (`./plugins/ui-ux-studio`) and `ui-ux-pro-max` (vendored
-  at `./plugins/ui-ux-pro-max` — see its `VENDORED.md` for the upstream sha and update steps) are
-  both registered in `.claude-plugin/marketplace.json`.
+- ✅ Marketplace wiring: `ui-ux-studio` (`./plugins/ui-ux-studio`) is registered in `.claude-plugin/marketplace.json`.

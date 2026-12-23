@@ -1,6 +1,6 @@
 ---
 name: ui-ux-director
-description: Conducts inspiration-driven UI design by composing two other skills — ui-ux-pro-max (style/color/typography/layout RULES) and ui-ux-references (a vault of real production EXAMPLES + an extraction pipeline). Its job is the judgment neither of those has on its own: decide when a task actually needs real-world inspiration, query the reference library, judge whether what comes back is enough, and when it is NOT enough, grow the library (discover + extract new sites) before designing. Use as the ENTRY POINT when you want to "design/redesign a UI with real-world inspiration", "find references and then build it", "make this feel like the best <restaurant/SaaS/portfolio> sites", or "awwwards/godly-grade" work. Also owns VARIATIONS MODE — "build the same site in N styles", "show me versions with each of my design skills", "give me options to compare" — which builds the one brief as several style-skill-driven variants plus a compare page. NOT for pure rule-only design (use ui-ux-pro-max alone) and NOT for just searching or growing the library (use ui-ux-references directly).
+description: Conducts inspiration-driven UI design from ui-ux-references (a vault of real production EXAMPLES + an extraction pipeline), under the project's own design rules. Its job is the judgment the library does not have: decide when a task actually needs real-world inspiration, query the reference library, judge whether what comes back is enough, and when it is NOT enough, grow the library (discover + extract new sites) before designing. Use as the ENTRY POINT when you want to "design/redesign a UI with real-world inspiration", "find references and then build it", "make this feel like the best <restaurant/SaaS/portfolio> sites", or "awwwards/godly-grade" work. Also owns VARIATIONS MODE — "build the same site in N styles", "show me versions with each of my design skills", "give me options to compare" — which builds the one brief as several style-skill-driven variants plus a compare page. NOT for design that needs no references (use the project's DESIGN.md, and impeccable if installed) and NOT for just searching or growing the library (use ui-ux-references directly).
 ---
 
 # UI/UX Director
@@ -8,16 +8,17 @@ description: Conducts inspiration-driven UI design by composing two other skills
 The conductor. It does not invent design rules and it does not re-implement the reference
 pipeline — it **sequences** them and owns the *decisions* between them:
 
-- **ui-ux-pro-max** — the RULES: styles, color systems, font pairings, layout, a11y, per-product-type
-  guidance. The director defers to it for "how should this look / what's correct."
+- **The project's design rules** — its `DESIGN.md` (and `PRODUCT.md`) when it has one, else the tokens and
+  components already in its code. They win over any reference. For design craft beyond them, use the
+  `impeccable` skill if it is installed.
 - **ui-ux-references** — the EXAMPLES: a queryable Obsidian vault of real production UIs (screenshots,
   HTML/CSS/JS, teardowns) plus `discover`/`extract` scripts to grow it. The director defers to it for
   "what do real, good <X> sites actually do" and for capturing new ones.
 
-> **Delegation principle (important):** this skill stays thin. It must **reference** the behavior of
-> the other two, never copy their content. Don't restate pro-max's color/type rules here, and don't
-> re-explain the extraction internals — invoke them. That's what keeps ui-ux-pro-max independently
-> updatable: its rules live in one place, and the director just calls it.
+> **Delegation principle (important):** this skill stays thin. Don't restate design rules here, and
+> don't re-explain the extraction internals — read the project's rules and invoke the references skill.
+> Generic style, palette and font-pairing catalogues (such as ui-ux-pro-max) are not a source here: take
+> cues from the project and from real references the user can open and judge.
 
 ## 0 · Locate the reference skill & check prerequisites
 
@@ -30,10 +31,10 @@ REFS="${CLAUDE_PLUGIN_ROOT:+$CLAUDE_PLUGIN_ROOT/skills/ui-ux-references}"
 ```
 
 Graceful degradation:
-- **`ui-ux-references` missing** → you lose the example/discovery loop. Fall back to rules-only design
-  with ui-ux-pro-max, and tell the user the reference library isn't installed.
-- **`ui-ux-pro-max` missing** → you lose the rule layer. Still pull references and design from them,
-  but tell the user the rules skill isn't installed (recommend installing it for color/type/a11y).
+- **`ui-ux-references` missing** → you lose the example/discovery loop. Design from the
+  project's rules, and tell the user the reference library isn't installed.
+- **No `DESIGN.md`** → read the incumbent tokens and components from the code. If there is no interface
+  yet, take the direction from the references and tell the user which choices are yours.
 - The extraction step needs a real network (see the references skill's "Restricted networks" note).
   In a sandbox with egress limits, skip discovery and design from whatever the vault already has.
 
@@ -52,7 +53,7 @@ design / redesign request
 │               asks for references/inspiration.
 │       NO  if: a small component tweak · a well-trodden pattern you already know · the user wants
 │               speed over polish · purely functional/internal UI.
-│   └─ NO  → go design with ui-ux-pro-max rules (skip to §4). Don't force inspiration where it adds nothing.
+│   └─ NO  → go design with the project's rules (skip to §4). Don't force inspiration where it adds nothing.
 │
 ├─ (b) YES → map the product to a vault category and QUERY (§2).
 │
@@ -92,9 +93,10 @@ to the user which references you're building on (or that you're growing the libr
 
 ## 4 · Design
 
-With the references in hand, design with **ui-ux-pro-max** for the rules (style system, palette,
-font pairing, layout, interaction states, a11y) and the **concrete patterns** from the references for
-what actually works in this product space. **Adapt to the brand — never copy a reference 1:1.** Cite the
+With the references in hand, design with the **project's own rules** (palette, type, layout,
+interaction states, a11y) and the **concrete patterns** from the references for what actually works in
+this product space. Check what each reference shows: a product's marketing home page is not evidence for
+how its app screens work. **Adapt to the brand — never copy a reference 1:1.** Cite the
 1–3 references you're drawing the strongest cues from so the user can see the lineage.
 
 ## 5 · Grow the library (only when §3 says "not enough")
@@ -127,7 +129,7 @@ for this niche (so they can seed specific URLs later). Don't loop indefinitely.
 
 ## 6 · Optional review pass
 
-After building, you can review the result against (a) ui-ux-pro-max's rules and a11y guidance and
+After building, you can review the result against (a) the project's rules and basic a11y and
 (b) the specific references you cited — does it capture what made them good without cloning them? Report
 gaps as concrete fixes.
 
@@ -146,9 +148,9 @@ compare page, then a decision. The director conducts; the taste skills design.
 (personal + project `.claude/skills` + plugins — e.g. taste skills like `design-taste-frontend`,
 `gpt-taste`, `high-end-visual-design`, or style-specific ones like `minimalist-ui`,
 `industrial-brutalist-ui`). Propose a roster to the user — default to their full-website taste
-skills, ~3 variants — and let them swap in a specific style direction from ui-ux-pro-max (a
-named style + palette + font pairing) as a variant when no skill covers a vibe they want.
-A variant = **one driver** (one taste skill, or one pro-max style direction), never a blend.
+skills, ~3 variants — and let them swap in one reference from the vault as the direction for a
+variant when no skill covers a vibe they want.
+A variant = **one driver** (one taste skill, or one reference), never a blend.
 
 **(2) Shared brief, shared references.** Write the brief once (product, content, sections,
 constraints) — all variants build from it, so differences are attributable to the driver, not

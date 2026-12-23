@@ -2,7 +2,7 @@
   "name": "ui-ux-references",
   "version": "0.1.0",
   "private": true,
-  "description": "Re-usable, git-synced library of real-world UI references (screenshots + HTML + structured teardowns) for design inspiration. Companion to the ui-ux-pro-max skill.",
+  "description": "Re-usable, git-synced library of real-world UI references (screenshots + HTML + structured teardowns) for design inspiration.",
   "scripts": {
     "discover": "node research/discover.cjs",
     "extract": "node research/extract.cjs",

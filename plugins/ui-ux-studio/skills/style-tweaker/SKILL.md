@@ -1,6 +1,6 @@
 ---
 name: style-tweaker
-description: Inject a live style-tweaking sidebar into the website currently being built — a dev-only panel of controls (fonts, colors, spacing, radius, shadows, plus knobs for this app's specific components) bound to CSS custom properties, so every change restyles the page in real time and different values can be compared side by side (snapshot A/B). Use when the user says "style tweaker", "tweak panel", "let me try different fonts/colors live", "add a design playground/sidebar", "I want to compare styles in the browser", or is iterating on visual polish and keeps asking for one-value edits. When they settle on values, export them into the real stylesheet and strip the panel. NOT for designing from scratch (use ui-ux-director) and NOT for design rules/palettes (use ui-ux-pro-max).
+description: Inject a live style-tweaking sidebar into the website currently being built — a dev-only panel of controls (fonts, colors, spacing, radius, shadows, plus knobs for this app's specific components) bound to CSS custom properties, so every change restyles the page in real time and different values can be compared side by side (snapshot A/B). Use when the user says "style tweaker", "tweak panel", "let me try different fonts/colors live", "add a design playground/sidebar", "I want to compare styles in the browser", or is iterating on visual polish and keeps asking for one-value edits. When they settle on values, export them into the real stylesheet and strip the panel. NOT for designing from scratch (use ui-ux-director) and NOT for choosing design rules (those are the project's DESIGN.md).
 ---
 
 # Style tweaker
@@ -40,7 +40,7 @@ location the production build can exclude). Then rewrite only its `CONFIG` block
 
 - **`project`** — app name (namespaces localStorage persistence).
 - **`fontRoster`** — the candidate families for every font control. Pick 4–8 *deliberate*
-  candidates for this brand (defer taste to ui-ux-pro-max's font pairings if installed): each
+  candidates for this brand (start from the fonts in the project's DESIGN.md or its closest references): each
   entry has `name`, a `stack` (full font-family value with fallbacks), and optionally `google`
   (css2 family spec — the panel lazy-loads it on first selection).
 - **`sections`** — first the GENERAL tokens (Typography, Color, Shape & space), then **one

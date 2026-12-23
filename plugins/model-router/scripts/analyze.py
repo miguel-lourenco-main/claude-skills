@@ -25,7 +25,7 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import review_state  # noqa: E402
 
-TOP_TIER = re.compile(r"opus|fable")
+TOP_TIER = re.compile(r"opus|fable|mythos")
 MECHANICAL = [
     ("ci", r"\bglab\b|\bgh (run|pr|api)\b|gitlab-runner"),
     ("git", r"(^|&&\s*|;\s*)git "),
